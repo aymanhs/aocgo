@@ -1,0 +1,6 @@
+# puzzle text, inputs and answers are personal / not for redistribution
+.env
+**/input*.txt
+**/problem.md
+**/ans
+*.gif

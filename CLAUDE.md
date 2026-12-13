@@ -1,0 +1,16 @@
+# aocgo
+
+Advent of Code in plain Go. One module, KISS: `kit/` (the library) and `YEAR/dNN/main.go` (one `package main` per puzzle) live together. Run-once programs: ease of use beats hardening, so **panic on bad input, no error returns**.
+
+## Layout
+- `kit/` single flat package: `Grid[T]` (+`Out` value for out-of-bounds, `At/Get/Set/Wrap/Find/FindAll/Neighbors`), `Point`, `Dirs4/8`, `Reach` (BFS), `Path`, `Dijkstra` over any `comparable` state, `Ints/Abs/Lines/Input/Part`, and `Run`.
+- `kit.Run(func(){...})` owns the flags (`-i FILE`, `-gif OUT`, `-ui`, `-cell N`, `-fps N`) so mains never touch `flag`/`os.Args`. `g.Frame()` / `g.Flood(dist)` record viz frames and are no-ops without `-gif`/`-ui`. Go 1.27 generic methods are used (`Grid[T].Flood`).
+- `./aoc` runs everything: `./aoc [-y Y] [DAY]` (default today; fetches problem.md + input.txt, scaffolds main.go, runs t*.txt then input.txt, compares with `DAY/ans`), `./aoc -w` stores answers, `./aoc check` re-verifies all stored answers, `./aoc fetch`. Prints answers + `time:` per file (only `part N:` lines are compared/stored). The first unknown flag and everything after it (`-gif x.gif`, `--ui`, `-cell N`) go to the program, run uncaptured on input.txt; day goes before them. Refetches problem.md once part 1 is stored and Part Two is missing. Session cookie: `.env` (`SESSION=...`) or `$AOC_SESSION`.
+- `YEAR/dNN/`: `main.go`, `input.txt`, `problem.md`, `t1.txt` (sample), `ans` (lines `input.txt part N: value`). input, problem.md, ans and .env are git-ignored (personal, not for redistribution). 2015-2025 data and answers were imported from ~/code/aoc and the GridLang repo's `.ans` files.
+
+## Rules (from the owner)
+- Live year (2026): do NOT solve puzzles. User gives the algorithm; implement it exactly as given, no fixing their bugs, hints only on request. Pre-2026 puzzles the user already solved: OK to write solutions (to port or as proof).
+- Never commit or push unless asked. No CI / GitHub Actions; local checks only (`go vet ./... && go test ./... && ./aoc check`).
+- Step at a time: do the narrow thing asked, offer adjacent work as follow-ups.
+- Keep the kit simple; resist adding API for hypothetical days. CLI over GUI, `az`/shell first, minimal deps (stdlib only here).
+- Sibling project: ~/code/gridlang (the GridLang interpreter, which has its own Value-typed grid/search). The kit is deliberately NOT shared with it; `.ans` values are the common truth.

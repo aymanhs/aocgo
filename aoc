@@ -1,0 +1,131 @@
+#!/usr/bin/env bash
+# aoc - fetch, run and check Advent of Code solutions written in Go (YEAR/dNN/main.go, using ./kit).
+#   ./aoc [-y YEAR] [-i FILE] [-w] [DAY] [kit flags]     run a day: t*.txt samples, then input.txt
+#   ./aoc check [-y YEAR] [DAY...]                         run every day that has a stored ans, report WRONG
+#   ./aoc fetch [-y YEAR] [DAY...]                         (re)download problem.md and input.txt only
+# DAY defaults to today (Dec 1-25), else the newest day dir; YEAR to this year (Dec) / the newest year dir.
+# Missing dirs, main.go (from a template), problem.md and input.txt are created on demand. The session
+# cookie comes from $AOC_SESSION or SESSION=... in ./.env (browser cookie "session" on adventofcode.com).
+# Prints each file's answers and time; -w stores the "part N: value" lines in DAY/ans, later runs and
+# `check` compare against it. The first other flag (-gif out.gif, --ui, -cell N, -fps N; or anything
+# after `--`) and everything after it go to the program, run once on input.txt (or -i FILE), uncaptured.
+set -uo pipefail
+cd "$(dirname "$0")"
+usage() { sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+dd() { printf 'd%02d' "$((10#${1#d}))"; }
+
+mode=run year="" inp="" write=0 days=() extra=()
+case "${1:-}" in check|fetch) mode=$1; shift ;; esac
+while [ $# -gt 0 ]; do
+  case $1 in
+    -y) year=$2; shift 2 ;; -i) inp=$2; shift 2 ;; -w) write=1; shift ;;
+    -h|--help) usage 0 ;; --) shift; extra=("$@"); break ;;
+    -*) [ $mode = run ] || usage; extra=("$@"); break ;; *) days+=("$(dd "$1")"); shift ;;
+  esac
+done
+
+today_y=$(date +%Y) today_m=$(date +%m) today_d=$(date +%d)
+if [ -z "$year" ]; then
+  if [ "$today_m" = 12 ]; then year=$today_y; else year=$(ls -d [0-9][0-9][0-9][0-9] | sort | tail -1); fi
+fi
+if [ ${#days[@]} -eq 0 ] && [ $mode != check ]; then
+  if [ "$today_m" = 12 ] && [ "$year" = "$today_y" ] && [ "$((10#$today_d))" -le 25 ]; then days=("$(dd "$today_d")")
+  else days=("$(ls -d $year/d[0-9][0-9] | sort | tail -1 | xargs basename)"); fi
+fi
+
+fetch() { # year day
+  local y=$1 d=$2 n=$((10#${2#d})) dir=$1/$2 html md
+  [ -f .env ] && { set -a; . ./.env; set +a; }
+  local s=${AOC_SESSION:-${SESSION:-${session:-}}}
+  [ -n "$s" ] || { echo "no session cookie: set AOC_SESSION or SESSION= in ./.env" >&2; return 1; }
+  local get=(curl -fsS --retry 2 -A "personal aoc script (curl)" -b "session=$s")
+  mkdir -p "$dir"
+  if [ "${FORCE:-}" = 1 ] || [ ! -s "$dir/problem.md" ] || ! grep -q -- '--- Part Two ---' "$dir/problem.md"; then
+    if html=$("${get[@]}" "https://adventofcode.com/$y/day/$n") && md=$(python3 -I tools/html2md.py <<<"$html"); then
+      printf '%s\n' "$md" > "$dir/problem.md"; echo "fetched $dir/problem.md"
+    else echo "problem $dir: not available (yet?)" >&2; fi
+  fi
+  if [ ! -s "$dir/input.txt" ]; then
+    if "${get[@]}" "https://adventofcode.com/$y/day/$n/input" > "$dir/input.txt.tmp"; then
+      mv "$dir/input.txt.tmp" "$dir/input.txt"; echo "fetched $dir/input.txt"
+    else rm -f "$dir/input.txt.tmp"; echo "input $dir: not available (yet?)" >&2; fi
+  fi
+}
+
+scaffold() { # dir
+  [ -e "$1/main.go" ] && return
+  cat > "$1/main.go" <<'TPL'
+package main
+
+import "aymanhs/aocgo/kit"
+
+func main() {
+	kit.Run(func() {
+		lines := kit.Lines()
+		_ = lines
+		kit.Part(1, 0)
+	})
+}
+TPL
+  echo "created $1/main.go"
+}
+
+bin=${TMPDIR:-/tmp}/aocgo-bin
+# runday dir: runs samples + input (or the single -i / -- case), prints status per line, returns 1 on WRONG
+runday() {
+  local dir=$1 files=() f out line key val want rc=0 got=""
+  if [ -n "$inp" ]; then files=("$inp")
+  elif [ ${#extra[@]} -gt 0 ]; then files=(input.txt)
+  else for f in "$dir"/t*.txt "$dir/input.txt"; do [ -s "$f" ] && files+=("$(basename "$f")"); done; fi
+  go build -o "$bin" "./$dir" || return 1
+  if [ ${#extra[@]} -gt 0 ]; then
+    f=${files[0]}; [ -e "$f" ] || f=$dir/$f
+    echo "== $f"; "$bin" -i "$f" "${extra[@]}"; return
+  fi
+  for f in "${files[@]}"; do
+    [ -e "$f" ] || f=$dir/$f
+    [ -e "$f" ] || { echo "no such file $f" >&2; return 1; }
+    echo "== $f"
+    out=$("$bin" -i "$f") || { printf '%s\n' "$out"; echo "FAILED $f" >&2; rc=1; continue; }
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case $line in "part "*:*) ;; *) echo "  $line"; continue ;; esac
+      key="$(basename "$f") ${line%%:*}"; val=${line#*: }
+      got+="$key: $val"$'\n'
+      want=$(awk -v k="$key: " 'index($0,k)==1{print substr($0,length(k)+1)}' "$dir/ans" 2>/dev/null)
+      if [ -z "$want" ]; then echo "  $line"
+      elif [ "$want" = "$val" ]; then echo "  $line  ok"
+      else echo "  $line  WRONG (want $want)"; rc=1; fi
+    done <<<"$out"
+  done
+  # -w stores this run's lines and keeps stored ones for files that were not run
+  if [ $write = 1 ]; then
+    { printf '%s' "$got"
+      [ -f "$dir/ans" ] && awk -F': ' 'NR==FNR{k[$1]=1; next} !($1 in k)' <(printf '%s' "$got") "$dir/ans"
+    } | sort > "$dir/ans.tmp"
+    mv "$dir/ans.tmp" "$dir/ans"; echo "stored $dir/ans"
+  fi
+  return $rc
+}
+
+case $mode in
+  fetch) for d in "${days[@]}"; do fetch "$year" "$d"; sleep 1; done ;;
+  run)
+    d=${days[0]}; dir=$year/$d
+    # fetch when something is missing, or part 1 is stored but problem.md has no part two yet
+    if [ ! -s "$dir/input.txt" ] || [ ! -s "$dir/problem.md" ] || { grep -q '^input.txt part 1:' "$dir/ans" 2>/dev/null &&
+      ! grep -q -- '--- Part Two ---' "$dir/problem.md"; }; then fetch "$year" "$d" || true; fi
+    mkdir -p "$dir"; scaffold "$dir"
+    [ -e "$dir/t1.txt" ] || touch "$dir/t1.txt"
+    runday "$dir" ;;
+  check)
+    pass=0 bad=0 skip=0
+    [ ${#days[@]} -eq 0 ] && mapfile -t days < <(ls -d [0-9][0-9][0-9][0-9]/d[0-9][0-9] | sort)
+    for t in "${days[@]}"; do
+      case $t in */*) dir=$t ;; *) dir=$year/$t ;; esac
+      [ -f "$dir/main.go" ] && [ -s "$dir/ans" ] || { skip=$((skip+1)); continue; }
+      echo "## $dir"; inp=input.txt
+      if runday "$dir"; then pass=$((pass+1)); else bad=$((bad+1)); fi
+    done
+    echo "check: $pass ok, $bad failed, $skip skipped (no main.go or ans)"; [ $bad -eq 0 ] ;;
+esac
