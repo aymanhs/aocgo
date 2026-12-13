@@ -3,7 +3,7 @@ package kit
 import "testing"
 
 func TestSearchBasics(t *testing.T) {
-	g := Runes("S.#\n..#\n#.E")
+	g := ParseGrid("S.#\n..#\n#.E", func(r rune) rune { return r })
 	s := g.Find(Is('S'))
 	e := g.Find(Is('E'))
 	next := func(p Point) []Point {
@@ -24,7 +24,7 @@ func TestSearchBasics(t *testing.T) {
 }
 
 func TestOutside(t *testing.T) {
-	g := Runes("ab\ncd")
+	g := ParseGrid("ab\ncd", func(r rune) rune { return r })
 	if g.At(Point{2, 0}) != 0 || g.At(Point{-1, 1}) != 0 || g.At(Point{0, 2}) != 0 {
 		t.Fatal("out of bounds should return Out, not wrap into a neighbouring row")
 	}

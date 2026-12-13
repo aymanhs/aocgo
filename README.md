@@ -14,11 +14,12 @@ A day is just:
 
 ```go
 func main() {
-	kit.Run(func() {
-		g := kit.Runes(kit.Input())
-		dist := kit.Reach([]kit.Point{g.Find(kit.Is('S'))}, next, -1)
-		g.Flood(dist)              // viz, only with -gif / -ui
-		kit.Part(1, len(dist))
-	})
+	kit.Init()
+	defer kit.Done()
+
+	g := kit.Runes()
+	dist := kit.Reach([]kit.Point{g.Find(kit.Is('S'))}, next, -1)
+	g.Flood(dist)              // viz, only with -gif / -ui
+	kit.P1(len(dist))
 }
 ```

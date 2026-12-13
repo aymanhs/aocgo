@@ -10,7 +10,7 @@ import (
 )
 
 // Frames are recorded as 1px-per-cell paletted images and only turned into a gif / terminal
-// playback by Run when -gif or -ui was given; without those flags every call here is a no-op.
+// playback by Done when -gif or -ui was given; without those flags every call here is a no-op.
 
 type RGB = color.RGBA
 

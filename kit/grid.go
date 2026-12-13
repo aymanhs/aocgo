@@ -34,13 +34,16 @@ func ParseGrid[T any](text string, f func(r rune) T) *Grid[T] {
 	return g
 }
 
-// Digits parses a grid of single digits.
-func Digits(text string) *Grid[int] {
-	return ParseGrid(text, func(r rune) int { return int(r - '0') })
-}
+// InputGrid reads the input as a grid, mapping each character with f, e.g.
+//
+//	kit.InputGrid(func(r rune) bool { return r == '#' })
+func InputGrid[T any](f func(r rune) T) *Grid[T] { return ParseGrid(Input(), f) }
 
-// Runes parses a grid of characters.
-func Runes(text string) *Grid[rune] { return ParseGrid(text, func(r rune) rune { return r }) }
+// Runes reads the input as a grid of characters.
+func Runes() *Grid[rune] { return InputGrid(func(r rune) rune { return r }) }
+
+// Digits reads the input as a grid of single digits.
+func Digits() *Grid[int] { return InputGrid(func(r rune) int { return int(r - '0') }) }
 
 func (g *Grid[T]) In(p Point) bool { return p.X >= 0 && p.Y >= 0 && p.X < g.W && p.Y < g.H }
 

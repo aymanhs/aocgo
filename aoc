@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # aoc - fetch, run and check Advent of Code solutions written in Go (YEAR/dNN/main.go, using ./kit).
-#   ./aoc [-y YEAR] [-i FILE] [-w] [DAY] [kit flags]     run a day: t*.txt samples, then input.txt
+#   ./aoc [[-y] YEAR] [-i FILE] [-w] [DAY] [kit flags]     run a day: t*.txt samples, then input.txt
 #   ./aoc check [-y YEAR] [DAY...]                         run every day that has a stored ans, report WRONG
 #   ./aoc fetch [-y YEAR] [DAY...]                         (re)download problem.md and input.txt only
 # DAY defaults to today (Dec 1-25), else the newest day dir; YEAR to this year (Dec) / the newest year dir.
@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do
   case $1 in
     -y) year=$2; shift 2 ;; -i) inp=$2; shift 2 ;; -w) write=1; shift ;;
     -h|--help) usage 0 ;; --) shift; extra=("$@"); break ;;
-    -*) [ $mode = run ] || usage; extra=("$@"); break ;; *) days+=("$(dd "$1")"); shift ;;
+    -*) [ $mode = run ] || usage; extra=("$@"); break ;; [0-9][0-9][0-9][0-9]) year=$1; shift ;; *) days+=("$(dd "$1")"); shift ;;
   esac
 done
 
@@ -60,11 +60,12 @@ package main
 import "aymanhs/aocgo/kit"
 
 func main() {
-	kit.Run(func() {
-		lines := kit.Lines()
-		_ = lines
-		kit.Part(1, 0)
-	})
+	kit.Init()
+	defer kit.Done()
+
+	lines := kit.Lines()
+	_ = lines
+	kit.P1(0)
 }
 TPL
   echo "created $1/main.go"
