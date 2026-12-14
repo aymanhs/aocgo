@@ -211,6 +211,77 @@ func Dijkstra[S comparable](starts []S, next func(S) []Edge[S], goal func(S) boo
 	return dist, last, false
 }
 
+// DijkstraAll is Dijkstra that keeps every cheapest route. It settles states up
+// to the cheapest goal cost and returns the settled costs, each state's tied
+// predecessors, and every goal state at that cost (empty if unreachable).
+// Feed preds and goals to Back to collect the states on any cheapest route.
+func DijkstraAll[S comparable](starts []S, next func(S) []Edge[S], goal func(S) bool) (dist map[S]int, preds map[S][]S, goals []S) {
+	if goal == nil {
+		panic("kit: DijkstraAll requires a goal function")
+	}
+	dist = map[S]int{}
+	preds = map[S][]S{}
+	best := map[S]int{}
+	h := &pq[S]{}
+	for _, s := range starts {
+		best[s] = 0
+		heap.Push(h, item[S]{s: s})
+	}
+	for h.Len() > 0 {
+		it := heap.Pop(h).(item[S])
+		if len(goals) > 0 && it.cost > dist[goals[0]] {
+			break
+		}
+		if _, done := dist[it.s]; done {
+			continue
+		}
+		dist[it.s] = it.cost
+		if goal(it.s) {
+			goals = append(goals, it.s)
+		}
+		for _, e := range next(it.s) {
+			if e.Cost < 0 {
+				panic("kit: DijkstraAll edge costs must be non-negative")
+			}
+			if _, done := dist[e.To]; done {
+				continue
+			}
+			c := it.cost + e.Cost
+			b, seen := best[e.To]
+			switch {
+			case !seen || c < b:
+				best[e.To] = c
+				preds[e.To] = []S{it.s}
+				heap.Push(h, item[S]{s: e.To, cost: c, priority: c})
+			case c == b:
+				preds[e.To] = append(preds[e.To], it.s)
+			}
+		}
+	}
+	return dist, preds, goals
+}
+
+// Back returns every state reachable from goals by following preds (goals
+// included): the states lying on some cheapest route found by DijkstraAll.
+func Back[S comparable](preds map[S][]S, goals []S) map[S]bool {
+	seen := map[S]bool{}
+	q := append([]S(nil), goals...)
+	for _, s := range q {
+		seen[s] = true
+	}
+	for len(q) > 0 {
+		s := q[len(q)-1]
+		q = q[:len(q)-1]
+		for _, p := range preds[s] {
+			if !seen[p] {
+				seen[p] = true
+				q = append(q, p)
+			}
+		}
+	}
+	return seen
+}
+
 func (g *Grid[T]) checkSearchStart(start Point) {
 	if !g.In(start) {
 		panic(fmt.Sprintf("kit: grid search start (%d,%d) outside %dx%d grid", start.X, start.Y, g.W, g.H))
@@ -410,4 +481,33 @@ func Trace[S comparable](starts []S, costs map[S]int, next func(S) []Edge[S], go
 		path[i], path[j] = path[j], path[i]
 	}
 	return path
+}
+
+// Iterate applies step to s n times, detecting a repeat so huge n is cheap.
+// S must be comparable.
+func Iterate[S comparable](s S, step func(S) S, n int) S {
+	seen := map[S]int{s: 0}
+	hist := []S{s}
+	for i := 1; i <= n; i++ {
+		s = step(s)
+		if j, ok := seen[s]; ok {
+			return hist[j+(n-j)%(i-j)]
+		}
+		seen[s] = i
+		hist = append(hist, s)
+	}
+	return s
+}
+
+// Cycle iterates step from s until a state repeats. It returns mu, the index of
+// the first state in the cycle, and lam, the cycle length (state mu+lam == state mu).
+func Cycle[S comparable](s S, step func(S) S) (mu, lam int) {
+	seen := map[S]int{}
+	for i := 0; ; i++ {
+		if j, ok := seen[s]; ok {
+			return j, i - j
+		}
+		seen[s] = i
+		s = step(s)
+	}
 }

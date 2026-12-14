@@ -5,9 +5,9 @@ Advent of Code solutions in Go, with a tiny helper kit.
 ```
 echo SESSION=<your adventofcode.com session cookie> > .env
 ./aoc                       # today: fetch, scaffold main.go, run samples + input
-./aoc -y 2023 17 -w         # run a day and store its answers
 ./aoc -y 2023 10 -gif d10.gif       # or: --ui (terminal playback); extra flags go to the program
 ./aoc check                 # re-verify every stored answer
+./aoc answers               # scrape your puzzle answers from adventofcode.com into each ans
 ```
 
 A day is just:
@@ -34,6 +34,10 @@ overflow panic. `kit.Primes` accepts limits up to 10,000,000.
 Search includes `Reach`, `Path`, `Dijkstra`, and `AStar`. `Trace` reconstructs
 a weighted route from the starts and settled costs; `Walk` and `Best` carry
 accumulators through breadth-first and cheapest-first searches, respectively.
+`Span` (inclusive range: `Intersect`, `Sub`, `Has`, `Len`) and `MergeSpans` cover interval puzzles.
+`Iterate(s, step, n)` runs a comparable state n steps with cycle detection, and
+`Cycle` returns the tail and cycle length. `DijkstraAll` keeps every tied cheapest predecessor and `Back` walks them to the
+states on any best route (e.g. "tiles on a best path").
 For grids, `g.Reach`, `g.Path`, and `g.Dijkstra` handle neighbors and walls;
 they default to four-way movement and accept an optional directions slice.
 `g.Path(start, kit.Is(end), passable)` finds a route; weighted searches use

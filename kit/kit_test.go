@@ -296,3 +296,65 @@ func TestTrace(t *testing.T) {
 		t.Fatalf("Trace from AStar = %v", got)
 	}
 }
+
+func TestDijkstraAll(t *testing.T) {
+	// s->a->e and s->b->e tie at 2; s->c->e costs 5
+	g := map[string][]Edge[string]{
+		"s": {{"a", 1}, {"b", 1}, {"c", 1}},
+		"a": {{"e", 1}}, "b": {{"e", 1}}, "c": {{"e", 4}},
+	}
+	next := func(s string) []Edge[string] { return g[s] }
+	dist, preds, goals := DijkstraAll([]string{"s"}, next, func(s string) bool { return s == "e" })
+	if len(goals) != 1 || dist["e"] != 2 || len(preds["e"]) != 2 {
+		t.Fatalf("dist=%v preds=%v goals=%v", dist, preds, goals)
+	}
+	on := Back(preds, goals)
+	if len(on) != 4 || on["c"] {
+		t.Fatalf("Back = %v, want s,a,b,e", on)
+	}
+	if _, _, goals := DijkstraAll([]string{"e"}, next, func(s string) bool { return s == "s" }); len(goals) != 0 {
+		t.Fatalf("unreachable goals = %v", goals)
+	}
+}
+
+func TestIterate(t *testing.T) {
+	step := func(n int) int { return (n*n + 1) % 17 }
+	want := 3
+	for i := 0; i < 1000; i++ {
+		want = step(want)
+	}
+	if got := Iterate(3, step, 1000); got != want {
+		t.Fatalf("Iterate = %d, want %d", got, want)
+	}
+	const big = 1_000_000_000_000
+	if got := Iterate(0, func(n int) int { return (n + 1) % 7 }, big); got != big%7 {
+		t.Fatalf("Iterate big = %d, want %d", got, big%7)
+	}
+}
+
+func TestCycle(t *testing.T) {
+	// 0,1,2,3,4,5,3,4,5,... : tail 3, cycle 3
+	mu, lam := Cycle(0, func(n int) int {
+		if n == 5 {
+			return 3
+		}
+		return n + 1
+	})
+	if mu != 3 || lam != 3 {
+		t.Fatalf("Cycle = %d,%d want 3,3", mu, lam)
+	}
+}
+
+func TestMemo(t *testing.T) {
+	calls := 0
+	fib := Memo(func(self func(int) int, n int) int {
+		calls++
+		if n < 2 {
+			return n
+		}
+		return self(n-1) + self(n-2)
+	})
+	if got := fib(80); got != 23416728348467685 || calls != 81 {
+		t.Fatalf("fib(80) = %d after %d calls", got, calls)
+	}
+}
