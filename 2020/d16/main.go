@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strconv"
 	"strings"
 
 	"aymanhs/aocgo/kit"
@@ -14,13 +13,6 @@ type rule struct {
 
 func (r rule) ok(v int) bool { return r.r[0].Has(v) || r.r[1].Has(v) }
 
-func span(s string) kit.Span {
-	a, b, _ := strings.Cut(s, "-")
-	lo, _ := strconv.Atoi(a)
-	hi, _ := strconv.Atoi(b)
-	return kit.Span{Lo: lo, Hi: hi}
-}
-
 func main() {
 	kit.Init()
 	defer kit.Done()
@@ -29,8 +21,9 @@ func main() {
 	var rules []rule
 	for _, l := range sec[0] {
 		name, rest, _ := strings.Cut(l, ": ")
-		a, b, _ := strings.Cut(rest, " or ")
-		rules = append(rules, rule{name, [2]kit.Span{span(a), span(b)}})
+		var r [2]kit.Span
+		kit.Scan(rest, "%d-%d or %d-%d", &r[0].Lo, &r[0].Hi, &r[1].Lo, &r[1].Hi)
+		rules = append(rules, rule{name, r})
 	}
 	mine := kit.Ints(sec[1][1])
 	anyOK := func(v int) bool {

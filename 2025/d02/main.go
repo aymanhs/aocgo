@@ -1,7 +1,6 @@
 package main
 
 import (
-	"strconv"
 	"strings"
 
 	"aymanhs/aocgo/kit"
@@ -14,11 +13,10 @@ func main() {
 	var ranges []kit.Span
 	hi := 0
 	for _, f := range strings.Split(kit.Input(), ",") {
-		a, b, _ := strings.Cut(f, "-")
-		lo, _ := strconv.Atoi(a)
-		h, _ := strconv.Atoi(b)
-		ranges = append(ranges, kit.Span{Lo: lo, Hi: h})
-		hi = max(hi, h)
+		var s kit.Span
+		kit.Scan(f, "%d-%d", &s.Lo, &s.Hi)
+		ranges = append(ranges, s)
+		hi = max(hi, s.Hi)
 	}
 	in := func(v int) bool {
 		for _, r := range ranges {

@@ -35,6 +35,8 @@ Search includes `Reach`, `Path`, `Dijkstra`, and `AStar`. `Trace` reconstructs
 a weighted route from the starts and settled costs; `Walk` and `Best` carry
 accumulators through breadth-first and cheapest-first searches, respectively.
 `Span` (inclusive range: `Intersect`, `Sub`, `Has`, `Len`) and `MergeSpans` cover interval puzzles.
+`Point3` is the 3D point/vector (`Add`, `Sub`, `Mul`, `Dot`, `Cross`, `Manhattan`, `Neighbors6/26`). `Scan(line, "%d-%d", &a, &b)` is
+`fmt.Sscanf` that panics on a mismatch (`TryScan` returns a bool for mixed formats).
 `Iterate(s, step, n)` runs a comparable state n steps with cycle detection, and
 `Cycle` returns the tail and cycle length. `DijkstraAll` keeps every tied cheapest predecessor and `Back` walks them to the
 states on any best route (e.g. "tiles on a best path").

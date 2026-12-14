@@ -1,11 +1,6 @@
 package main
 
-import (
-	"strconv"
-	"strings"
-
-	"aymanhs/aocgo/kit"
-)
+import "aymanhs/aocgo/kit"
 
 func main() {
 	kit.Init()
@@ -13,10 +8,9 @@ func main() {
 
 	var blocked []kit.Span
 	for _, l := range kit.Lines() {
-		a, b, _ := strings.Cut(l, "-")
-		lo, _ := strconv.Atoi(a)
-		hi, _ := strconv.Atoi(b)
-		blocked = append(blocked, kit.Span{Lo: lo, Hi: hi})
+		var s kit.Span
+		kit.Scan(l, "%d-%d", &s.Lo, &s.Hi)
+		blocked = append(blocked, s)
 	}
 	m := kit.MergeSpans(blocked)
 	if m[0].Lo == 0 {
