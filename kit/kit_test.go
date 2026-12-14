@@ -1,6 +1,8 @@
 package kit
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
@@ -356,5 +358,18 @@ func TestMemo(t *testing.T) {
 	})
 	if got := fib(80); got != 23416728348467685 || calls != 81 {
 		t.Fatalf("fib(80) = %d after %d calls", got, calls)
+	}
+}
+
+func TestInputCRLF(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "in.txt")
+	if err := os.WriteFile(f, []byte("a\r\nb\r\n\r\nc\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := opt.input
+	opt.input = f
+	defer func() { opt.input = old }()
+	if got := Input(); got != "a\nb\n\nc" {
+		t.Fatalf("Input = %q", got)
 	}
 }

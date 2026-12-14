@@ -56,13 +56,13 @@ func Done() {
 
 var t0 time.Time
 
-// Input returns the puzzle input with trailing newlines removed.
+// Input returns the puzzle input with CRLF line endings turned into LF and trailing newlines removed.
 func Input() string {
 	b, err := os.ReadFile(opt.input)
 	if err != nil {
 		panic(err)
 	}
-	return strings.TrimRight(string(b), "\r\n")
+	return strings.TrimRight(strings.ReplaceAll(string(b), "\r\n", "\n"), "\r\n")
 }
 
 // Lines returns Input split into lines.
