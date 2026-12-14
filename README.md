@@ -18,8 +18,37 @@ func main() {
 	defer kit.Done()
 
 	g := kit.Runes()
-	dist := kit.Reach([]kit.Point{g.Find(kit.Is('S'))}, next, -1)
+	dist := g.Reach(g.Find(kit.Is('S')), func(c rune) bool { return c != '#' }, -1)
 	g.Flood(dist)              // viz, only with -gif / -ui
 	kit.P1(len(dist))
 }
 ```
+
+For integer math, `kit.GCD(a, b)` and `kit.LCM(a, b)` return non-negative
+results and panic if the result overflows `int`. `kit.Mod(a, b)` and
+`kit.DivMod(a, b)` use floor-division semantics, so `kit.Mod(-1, 5)` is `4`.
+`kit.ISqrt`, `kit.ModPow`, `kit.ModInverse`, `kit.IsPrime`, `kit.Primes`,
+`kit.Factorial`, and `kit.Choose` provide exact integer math; invalid inputs or
+overflow panic. `kit.Primes` accepts limits up to 10,000,000.
+
+Search includes `Reach`, `Path`, `Dijkstra`, and `AStar`. `Trace` reconstructs
+a weighted route from the starts and settled costs; `Walk` and `Best` carry
+accumulators through breadth-first and cheapest-first searches, respectively.
+For grids, `g.Reach`, `g.Path`, and `g.Dijkstra` handle neighbors and walls;
+they default to four-way movement and accept an optional directions slice.
+`g.Path(start, kit.Is(end), passable)` finds a route; weighted searches use
+`g.Dijkstra(start, cost, goal)`, where `cost(cell)` returns `(int, bool)` and
+false marks a wall. A nil goal explores all reachable cells.
+For custom movement, `g.ReachWith` and `g.PathWith` accept a neighbor callback;
+`g.DijkstraWith` accepts a weighted neighbor callback, which can use both
+endpoints to calculate a cost.
+
+`g.Copy()`, `g.Transpose()`, `g.RotateCW()`, and `g.RotateCCW()` return new
+grids with independent cell storage. Cell values are copied by assignment.
+`Point` also has `Distance`, `InRect`, `Neighbors4`, and `Neighbors8` helpers.
+
+Generic `kit.Set[T]`, `Counter[T]`, `Stack[T]`, `Queue[T]`, `Deque[T]` and
+`PriorityQueue[T]` are ready to use as zero values. Sets and counters preserve
+insertion order; priority queues pop the lowest priority first, with FIFO ties.
+Popping or peeking an empty collection panics. These collections must not be
+copied after first use.

@@ -2,12 +2,43 @@ package kit
 
 import (
 	"fmt"
+	"math"
 	"strings"
 )
 
 type Point struct{ X, Y int }
 
 func (p Point) Add(q Point) Point { return Point{p.X + q.X, p.Y + q.Y} }
+
+// Manhattan returns the Manhattan distance from p to q.
+func (p Point) Manhattan(q Point) int {
+	return Abs(p.X-q.X) + Abs(p.Y-q.Y)
+}
+
+// Distance returns the Euclidean distance from p to q.
+func (p Point) Distance(q Point) float64 {
+	return math.Hypot(float64(p.X)-float64(q.X), float64(p.Y)-float64(q.Y))
+}
+
+// InRect reports whether p is inside the inclusive rectangle bounded by a and b.
+func (p Point) InRect(a, b Point) bool {
+	return p.X >= min(a.X, b.X) && p.X <= max(a.X, b.X) &&
+		p.Y >= min(a.Y, b.Y) && p.Y <= max(a.Y, b.Y)
+}
+
+// Neighbors4 returns the four adjacent points, in Dirs4 order.
+func (p Point) Neighbors4() []Point { return p.neighbors(Dirs4) }
+
+// Neighbors8 returns the eight surrounding points, in Dirs8 order.
+func (p Point) Neighbors8() []Point { return p.neighbors(Dirs8) }
+
+func (p Point) neighbors(dirs []Point) []Point {
+	out := make([]Point, len(dirs))
+	for i, d := range dirs {
+		out[i] = p.Add(d)
+	}
+	return out
+}
 
 var (
 	Dirs4 = []Point{{1, 0}, {0, 1}, {-1, 0}, {0, -1}}
@@ -113,6 +144,51 @@ func (g *Grid[T]) Neighbors(p Point, dirs []Point) []Point {
 	for _, d := range dirs {
 		if q := p.Add(d); g.In(q) {
 			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// Copy returns a new grid with independent cell storage. Cell values and Out
+// are copied by assignment, so referenced data is not deep-copied.
+func (g *Grid[T]) Copy() *Grid[T] {
+	out := NewGrid[T](g.W, g.H)
+	out.Out = g.Out
+	copy(out.Cells, g.Cells)
+	return out
+}
+
+// Transpose returns a new grid with rows and columns exchanged.
+func (g *Grid[T]) Transpose() *Grid[T] {
+	out := NewGrid[T](g.H, g.W)
+	out.Out = g.Out
+	for y := 0; y < g.H; y++ {
+		for x := 0; x < g.W; x++ {
+			out.Cells[x*out.W+y] = g.Cells[y*g.W+x]
+		}
+	}
+	return out
+}
+
+// RotateCW returns a new grid rotated 90 degrees clockwise.
+func (g *Grid[T]) RotateCW() *Grid[T] {
+	out := NewGrid[T](g.H, g.W)
+	out.Out = g.Out
+	for y := 0; y < g.H; y++ {
+		for x := 0; x < g.W; x++ {
+			out.Cells[x*out.W+g.H-1-y] = g.Cells[y*g.W+x]
+		}
+	}
+	return out
+}
+
+// RotateCCW returns a new grid rotated 90 degrees counterclockwise.
+func (g *Grid[T]) RotateCCW() *Grid[T] {
+	out := NewGrid[T](g.H, g.W)
+	out.Out = g.Out
+	for y := 0; y < g.H; y++ {
+		for x := 0; x < g.W; x++ {
+			out.Cells[(g.W-1-x)*out.W+y] = g.Cells[y*g.W+x]
 		}
 	}
 	return out
